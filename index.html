@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>ENG-Abrahiam Mohamed</title>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #111;
+      color: #fff;
+      text-align: center;
+    }
+    h1 {
+      color: gold;
+    }
+    table {
+      width: 80%;
+      margin: 20px auto;
+      border-collapse: collapse;
+      background: #222;
+      color: white;
+    }
+    th, td {
+      border: 1px solid gold;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: gold;
+      color: black;
+    }
+    input, select {
+      padding: 5px;
+      margin: 5px;
+    }
+    button {
+      background: gold;
+      border: none;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .summary {
+      margin: 20px auto;
+      width: 80%;
+      text-align: center;
+      padding: 15px;
+      border-radius: 10px;
+      background: #1a1a1a;
+    }
+    .salary { color: #00ffcc; font-weight: bold; }
+    .expenses { color: #ff4444; font-weight: bold; }
+    .total { color: #ffcc00; font-weight: bold; }
+    .remain { color: #4dff4d; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h1>📘 نظام إدارة الطلاب والمصاريف</h1>
+
+  <h3>إضافة طالب</h3>
+  <input type="text" id="studentName" placeholder="اسم الطالب">
+  <select id="course">
+    <option>كورس أوفيس</option>
+    <option>كورس برمجة</option>
+    <option>مواد جامعة</option>
+    <option>مواد الصف التجاري</option>
+    <option>حاسب</option>
+  </select>
+  <input type="number" id="coursePrice" placeholder="سعر الكورس">
+  <input type="number" id="amountPaid" placeholder="المبلغ المدفوع">
+  <button onclick="addStudent()">➕ إضافة</button>
+
+  <table id="studentsTable">
+    <thead>
+      <tr>
+        <th>الاسم</th>
+        <th>الكورس</th>
+        <th>سعر الكورس</th>
+        <th>المدفوع</th>
+        <th>الباقي</th>
+        <th>حذف</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <h3>إضافة مصروف</h3>
+  <input type="text" id="expenseName" placeholder="اسم المصروف">
+  <input type="number" id="expenseAmount" placeholder="المبلغ">
+  <button onclick="addExpense()">➕ إضافة</button>
+
+  <table id="expensesTable">
+    <thead>
+      <tr>
+        <th>المصروف</th>
+        <th>المبلغ</th>
+        <th>حذف</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="summary">
+    <p class="salary">💰 الراتب (من الطلاب): <span id="salary">0</span> ج</p>
+    <p class="expenses">📉 المصاريف: <span id="expenses">0</span> ج</p>
+    <p class="total">📊 الإجمالي: <span id="total">0</span> ج</p>
+    <p class="remain">✅ الباقي: <span id="remain">0</span> ج</p>
+  </div>
+
+<script>
+  let students = JSON.parse(localStorage.getItem("students")) || [];
+  let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+  function saveData() {
+    localStorage.setItem("students", JSON.stringify(students));
+    localStorage.setItem("expenses", JSON.stringify(expenses));
+  }
+
+  function renderTables() {
+    const studentsTableBody = document.querySelector("#studentsTable tbody");
+    const expensesTableBody = document.querySelector("#expensesTable tbody");
+    studentsTableBody.innerHTML = "";
+    expensesTableBody.innerHTML = "";
+
+    students.forEach((s, index) => {
+      let row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${s.name}</td>
+        <td>${s.course}</td>
+        <td>${s.price}</td>
+        <td>${s.paid}</td>
+        <td>${s.price - s.paid}</td>
+        <td><button onclick="deleteStudent(${index})">❌</button></td>
+      `;
+      studentsTableBody.appendChild(row);
+    });
+
+    expenses.forEach((e, index) => {
+      let row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${e.name}</td>
+        <td>${e.amount}</td>
+        <td><button onclick="deleteExpense(${index})">❌</button></td>
+      `;
+      expensesTableBody.appendChild(row);
+    });
+
+    updateSummary();
+  }
+
+  function addStudent() {
+    let name = document.getElementById("studentName").value;
+    let course = document.getElementById("course").value;
+    let price = parseFloat(document.getElementById("coursePrice").value) || 0;
+    let paid = parseFloat(document.getElementById("amountPaid").value) || 0;
+
+    if(name.trim() === "" || price <= 0) return alert("ادخل البيانات كاملة");
+
+    students.push({ name, course, price, paid });
+    saveData();
+    renderTables();
+  }
+
+  function deleteStudent(index) {
+    students.splice(index, 1);
+    saveData();
+    renderTables();
+  }
+
+  function addExpense() {
+    let name = document.getElementById("expenseName").value;
+    let amount = parseFloat(document.getElementById("expenseAmount").value) || 0;
+
+    if(name.trim() === "" || amount <= 0) return alert("ادخل البيانات كاملة");
+
+    expenses.push({ name, amount });
+    saveData();
+    renderTables();
+  }
+
+  function deleteExpense(index) {
+    expenses.splice(index, 1);
+    saveData();
+    renderTables();
+  }
+
+  function updateSummary() {
+    let totalSalary = students.reduce((sum, s) => sum + s.paid, 0);
+    let totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+    let totalIncome = students.reduce((sum, s) => sum + s.price, 0);
+    let remaining = totalSalary - totalExpenses;
+
+    document.getElementById("salary").textContent = totalSalary;
+    document.getElementById("expenses").textContent = totalExpenses;
+    document.getElementById("total").textContent = totalIncome;
+    document.getElementById("remain").textContent = remaining;
+  }
+
+  renderTables();
+</script>
+</body>
+</html>
